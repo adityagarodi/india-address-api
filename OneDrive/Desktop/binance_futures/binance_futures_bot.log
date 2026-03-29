@@ -1,0 +1,10 @@
+2026-03-29 12:08:09 | INFO     | binance_futures_bot.client | HTTP GET https://testnet.binancefuture.com/fapi/v1/ping (public ping)
+2026-03-29 12:08:09 | INFO     | binance_futures_bot.client | Ping OK keys=[]
+2026-03-29 12:09:47 | INFO     | binance_futures_bot.client | HTTP GET https://testnet.binancefuture.com/fapi/v1/ping (public ping)
+2026-03-29 12:09:47 | INFO     | binance_futures_bot.client | Ping OK keys=[]
+2026-03-29 12:10:15 | INFO     | binance_futures_bot.orders | Placing order: {'symbol': 'BTCUSDT', 'side': 'BUY', 'type': 'MARKET', 'quantity': '0.001'}
+2026-03-29 12:10:15 | INFO     | binance_futures_bot.client | HTTP POST /fapi/v1/order signed_params={'symbol': 'BTCUSDT', 'side': 'BUY', 'type': 'MARKET', 'quantity': '0.001', 'timestamp': 1774766415384, 'recvWindow': 5000}
+2026-03-29 12:10:15 | INFO     | binance_futures_bot.client | HTTP POST /fapi/v1/order -> status=401 keys=['code', 'msg']
+2026-03-29 12:10:15 | ERROR    | binance_futures_bot.client | API error HTTP 401 code=-2014 msg=API-key format invalid.
+2026-03-29 12:13:54 | INFO     | binance_futures_bot.client | HTTP GET https://testnet.binancefuture.com/fapi/v1/ping (public ping)
+2026-03-29 12:13:55 | INFO     | binance_futures_bot.client | Ping OK keys=[]
