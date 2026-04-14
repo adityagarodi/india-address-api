@@ -1,0 +1,212 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Country {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  code        String?  @unique
+  isoCode     String?  @unique
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Relations
+  states      State[]
+  
+  @@map("countries")
+}
+
+model State {
+  id          String   @id @default(cuid())
+  name        String
+  code        String?  @unique
+  mddsCode    String?  @map("mdds_stc")
+  countryId   String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Relations
+  country     Country  @relation(fields: [countryId], references: [id], onDelete: Cascade)
+  districts   District[]
+  subDistricts SubDistrict[]
+  villages    Village[]
+  userStates  UserState[]
+  
+  @@unique([name, countryId])
+  @@map("states")
+}
+
+model District {
+  id          String   @id @default(cuid())
+  name        String
+  code        String?  @unique
+  mddsCode    String?  @map("mdds_dtc")
+  stateId     String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Relations
+  state       State       @relation(fields: [stateId], references: [id], onDelete: Cascade)
+  subDistricts SubDistrict[]
+  villages    Village[]
+  
+  @@unique([name, stateId])
+  @@map("districts")
+}
+
+model SubDistrict {
+  id          String   @id @default(cuid())
+  name        String
+  code        String?  @unique
+  mddsCode    String?  @map("mdds_sub_dt")
+  districtId  String
+  stateId     String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Relations
+  district    District @relation(fields: [districtId], references: [id], onDelete: Cascade)
+  state       State    @relation(fields: [stateId], references: [id], onDelete: Cascade)
+  villages    Village[]
+  
+  @@unique([name, districtId])
+  @@map("sub_districts")
+}
+
+model Village {
+  id          String   @id @default(cuid())
+  name        String
+  code        String?  @unique
+  mddsCode    String?  @map("mdds_plcn")
+  subDistrictId String
+  districtId  String
+  stateId     String
+  population  Int?
+  households  Int?
+  areaSqKm    Float?   @map("area_sq_km")
+  pinCode     String?  @map("pin_code")
+  latitude    Float?
+  longitude   Float?
+  elevation   Int?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Relations
+  subDistrict SubDistrict @relation(fields: [subDistrictId], references: [id], onDelete: Cascade)
+  district    District    @relation(fields: [districtId], references: [id], onDelete: Cascade)
+  state       State       @relation(fields: [stateId], references: [id], onDelete: Cascade)
+  
+  @@unique([name, subDistrictId])
+  @@map("villages")
+}
+
+model User {
+  id                   String    @id @default(cuid())
+  email                String    @unique
+  passwordHash         String    @map("password_hash")
+  companyName          String?   @map("company_name")
+  contactName          String?   @map("contact_name")
+  phone                String?
+  gstNumber            String?   @map("gst_number")
+  subscriptionTier     String    @default("free") @map("subscription_tier")
+  subscriptionStatus   String    @default("pending_approval") @map("subscription_status")
+  subscriptionExpiresAt DateTime? @map("subscription_expires_at")
+  monthlyRequestLimit  Int       @default(5000) @map("monthly_request_limit")
+  currentMonthRequests Int       @default(0) @map("current_month_requests")
+  lastResetDate        DateTime  @default(now()) @map("last_reset_date")
+  isVerified            Boolean   @default(false) @map("is_verified")
+  isAdmin               Boolean   @default(false) @map("is_admin")
+  refreshToken          String?   @map("refresh_token")
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+  
+  // Relations
+  apiKeys              ApiKey[]
+  userStates           UserState[]
+  apiLogs              ApiLog[]
+  
+  @@map("users")
+}
+
+model ApiKey {
+  id                  String   @id @default(cuid())
+  userId              String
+  name                String   @map("key_name")
+  key                 String   @unique
+  secretHash          String   @map("secret_hash")
+  permissions         Json?    @default("[]")
+  rateLimitPerMinute  Int      @default(60) @map("rate_limit_per_minute")
+  isActive            Boolean  @default(true) @map("is_active")
+  lastUsedAt          DateTime? @map("last_used_at")
+  expiresAt           DateTime? @map("expires_at")
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+  
+  // Relations
+  user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  apiLogs             ApiLog[]
+  
+  @@map("api_keys")
+}
+
+model UserState {
+  id        String   @id @default(cuid())
+  userId    String
+  stateId   String
+  grantedAt DateTime @default(now()) @map("granted_at")
+  grantedBy String?  @map("granted_by")
+  
+  // Relations
+  user      User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  state     State @relation(fields: [stateId], references: [id], onDelete: Cascade)
+  
+  @@unique([userId, stateId])
+  @@map("user_states")
+}
+
+model ApiLog {
+  id             String   @id @default(cuid())
+  apiKeyId       String   @map("api_key_id")
+  userId         String   @map("user_id")
+  endpoint       String
+  method         String
+  responseStatus Int      @map("response_status")
+  responseTimeMs Int?     @map("response_time_ms")
+  requestIp      String?  @map("request_ip")
+  userAgent      String?  @map("user_agent")
+  requestId      String?  @map("request_id")
+  requestedAt    DateTime @default(now()) @map("requested_at")
+  
+  // Relations
+  apiKey         ApiKey @relation(fields: [apiKeyId], references: [id], onDelete: Cascade)
+  user           User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@index([apiKeyId, requestedAt])
+  @@index([userId, requestedAt])
+  @@index([requestedAt])
+  @@index([endpoint])
+  @@map("api_logs")
+}
+
+// Enums for type safety
+enum SubscriptionTier {
+  FREE
+  PREMIUM
+  PRO
+  UNLIMITED
+}
+
+enum SubscriptionStatus {
+  PENDING_APPROVAL
+  ACTIVE
+  SUSPENDED
+  CANCELLED
+}

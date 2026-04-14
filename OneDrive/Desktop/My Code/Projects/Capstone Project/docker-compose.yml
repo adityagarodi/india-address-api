@@ -1,0 +1,101 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15
+    container_name: villages_db
+    environment:
+      POSTGRES_DB: villages_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres123
+      POSTGRES_INITDB_ARGS: "--encoding=UTF-8"
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql
+    networks:
+      - villages_network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Backend API Server
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: villages_api
+    environment:
+      NODE_ENV: production
+      PORT: 5000
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: villages_db
+      DB_USER: postgres
+      DB_PASSWORD: postgres123
+      FRONTEND_URL: http://localhost:3000
+    ports:
+      - "5000:5000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - villages_network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Frontend React App
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: villages_frontend
+    environment:
+      VITE_API_URL: http://localhost:5000/api
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+    networks:
+      - villages_network
+    restart: unless-stopped
+
+  # Data Processing Service (Optional)
+  data_processor:
+    build:
+      context: ./data-processing
+      dockerfile: Dockerfile
+    container_name: villages_data_processor
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: villages_db
+      DB_USER: postgres
+      DB_PASSWORD: postgres123
+    volumes:
+      - ./all-india-villages-master-list-excel:/app/data
+      - ./data-processing/processed_data:/app/output
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - villages_network
+    profiles:
+      - data_processing
+
+volumes:
+  postgres_data:
+    driver: local
+
+networks:
+  villages_network:
+    driver: bridge

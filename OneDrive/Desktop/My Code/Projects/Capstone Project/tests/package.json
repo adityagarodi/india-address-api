@@ -1,0 +1,17 @@
+{
+  "name": "india-address-api-tests",
+  "version": "1.0.0",
+  "description": "Test suite for India Address Data API",
+  "type": "module",
+  "scripts": {
+    "test": "node api.test.js",
+    "test:watch": "node --watch api.test.js",
+    "test:coverage": "node --experimental-vm-modules node_modules/.bin/c8 node api.test.js"
+  },
+  "dependencies": {
+    "axios": "^1.6.2"
+  },
+  "devDependencies": {
+    "c8": "^8.0.1"
+  }
+}
